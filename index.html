@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SiteCheck - Website Analyzer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+</head>
+<body class="bg-gray-50 text-center min-h-screen flex flex-col items-center justify-start p-6">
+  <h1 class="text-4xl font-bold mt-8">Is your website <span class="text-blue-600">ready to publish?</span></h1>
+  <p class="mt-2 text-gray-600">Check performance, SEO, accessibility, security, and UX instantly.</p>
+
+  <div class="mt-6 flex space-x-2">
+    <input id="urlInput" type="url" placeholder="https://yourwebsite.com" class="border p-3 rounded w-80" />
+    <button id="checkBtn" class="bg-blue-600 text-white px-5 py-3 rounded hover:bg-blue-700">Check Website</button>
+  </div>
+
+  <div id="loading" class="hidden mt-6 text-blue-500">Analyzing your website...</div>
+  <div id="result" class="mt-8 text-left w-full max-w-2xl mx-auto"></div>
+
+  <script>
+    document.getElementById("checkBtn").addEventListener("click", async () => {
+      const url = document.getElementById("urlInput").value.trim();
+      if (!url) return alert("Please enter a website URL.");
+
+      document.getElementById("loading").classList.remove("hidden");
+      document.getElementById("result").innerHTML = "";
+
+      const res = await fetch(`/api/check?url=${encodeURIComponent(url)}`);
+      const data = await res.json();
+      document.getElementById("loading").classList.add("hidden");
+
+      if (data.error) {
+        document.getElementById("result").innerHTML = `<p class="text-red-500">${data.error}</p>`;
+        return;
+      }
+
+      const table = `
+        <table class="w-full border mt-4 bg-white shadow rounded">
+          <tr><th class="p-3 border">Category</th><th class="p-3 border">Score</th></tr>
+          <tr><td class="p-3 border">Performance</td><td class="p-3 border">${data.performance}</td></tr>
+          <tr><td class="p-3 border">Accessibility</td><td class="p-3 border">${data.accessibility}</td></tr>
+          <tr><td class="p-3 border">SEO</td><td class="p-3 border">${data.seo}</td></tr>
+          <tr><td class="p-3 border">Best Practices</td><td class="p-3 border">${data.bestPractices}</td></tr>
+          <tr><td class="p-3 border">Security</td><td class="p-3 border">${data.security}</td></tr>
+          <tr><td class="p-3 border">UX/Copy</td><td class="p-3 border">${data.uxCopy}</td></tr>
+          <tr><th class="p-3 border">Total Score</th><th class="p-3 border bg-blue-100">${data.totalScore}</th></tr>
+        </table>
+      `;
+
+      const report = `
+        <div class="mt-6 bg-white p-4 rounded shadow">
+          <h2 class="text-xl font-bold mb-2">Recommendations</h2>
+          <ul class="list-disc pl-6 text-gray-700">
+            ${data.recommendations.map(r => `<li>${r}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+
+      document.getElementById("result").innerHTML = table + report;
+    });
+  </script>
+</body>
+</html>
